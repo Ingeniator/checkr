@@ -24,6 +24,7 @@ class AppSettings(BaseSettings):
 
     # llm
     llm_config_path: str = "config/llm.yaml"
+    x_agent_name: str = "checkr"          # CHECKR_X_AGENT_NAME — sent as X-Agent-Name header to llm-proxy
 
     # async job queue (Redis)
     # When unset checkr operates in sync mode and /jobs/validate behaves

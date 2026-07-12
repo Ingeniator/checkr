@@ -108,7 +108,10 @@ async def _validate(gates: list[str], dataset: list[DataItem], options: dict[str
     return response
 
 def proxy_request_headers(request: Request):
-    headers = {"X-Group-ID": request.headers.get("X-Group-ID", "checkr/validators")}
+    headers = {
+        "X-Group-ID": request.headers.get("X-Group-ID", "checkr/validators"),
+        "X-Agent-Name": request.headers.get("X-Agent-Name", settings.x_agent_name),
+    }
     request_id = request.headers.get("X-Request-ID")
     if request_id:
         headers["X-Request-ID"] = request_id
