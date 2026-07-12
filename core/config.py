@@ -33,6 +33,12 @@ class AppSettings(BaseSettings):
     job_queue_key: str = "checkr:queue"   # CHECKR_JOB_QUEUE_KEY
     job_key_prefix: str = "checkr:jobs:"  # CHECKR_JOB_KEY_PREFIX
 
+    # OpenTelemetry distributed tracing — exports request/httpx spans over
+    # OTLP/HTTP to a collector such as Tempo.
+    otel_enabled: bool = False
+    otel_service_name: str = "checkr"
+    otel_exporter_endpoint: str = "http://tempo:4318"  # OTLP/HTTP receiver base URL
+
     model_config = SettingsConfigDict(env_prefix="CHECKR_", env_file=".env", env_file_encoding="utf-8", extra='allow')
 
 # Load settings

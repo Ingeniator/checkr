@@ -42,6 +42,10 @@ async def lifespan(app: FastAPI):
 
     # Shutdown
     logger.info("Application shutdown...")
+
+    from core.otel import shutdown_otel
+    shutdown_otel()
+
     if settings.redis_url:
         task: asyncio.Task = getattr(app.state, "worker_task", None)
         if task and not task.done():
@@ -58,6 +62,10 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     app = FastAPI(title=settings.app_name, root_path=settings.root_path, debug=settings.debug, lifespan=lifespan)
+
+    from core.otel import setup_otel
+    setup_otel(app)
+
     app.include_router(validator_router, prefix="/api/v0")
     app.include_router(jobs_router, prefix="/api/v0/jobs")
     # Add Logging Middleware
