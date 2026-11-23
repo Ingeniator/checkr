@@ -69,7 +69,7 @@ async def _process_job(
     all_info: list = []
     for item in gate_results:
         if isinstance(item, Exception):
-            logger.error("Gate error", error=str(item), job_id=job_id)
+            logger.error("gate_failed", exc_info=item, job_id=job_id)
             all_errors.append({"error": str(item), "code": "worker_error"})
             continue
         _, res = item
@@ -92,7 +92,7 @@ async def _process_job(
         completed_at=datetime.now(timezone.utc),
         result=final_result,
     )
-    logger.info("Job completed", job_id=job_id, status=final_result["status"], errors=len(all_errors))
+    logger.info("job_completed", job_id=job_id, job_status=final_result["status"], error_count=len(all_errors))
 
 
 async def worker_loop(app) -> None:
@@ -109,7 +109,7 @@ async def worker_loop(app) -> None:
     validators_dict = app.state.backend_validators_dict
     loop = asyncio.get_event_loop()
 
-    logger.info("Job worker started")
+    logger.info("job_worker_started")
 
     while True:
         job_id: str | None = None
@@ -128,15 +128,15 @@ async def worker_loop(app) -> None:
 
             job = await service.get_job(job_id)
             if job is None:
-                logger.warning("Job not found in store, skipping", job_id=job_id)
+                logger.warning("job_not_found", job_id=job_id, **{"error.type": "job_not_found"})
                 continue
 
             # Skip jobs that were cancelled while still queued
             if job.status == JobStatus.cancelled:
-                logger.info("Job was cancelled before processing, skipping", job_id=job_id)
+                logger.info("job_skipped", job_id=job_id, skip_reason="cancelled_before_processing")
                 continue
 
-            logger.info("Processing job", job_id=job_id, gates=job.gates)
+            logger.info("job_processing", job_id=job_id, validation_gates=job.gates)
 
             # Each job runs in its own Task so cancel_job() can interrupt it
             task = asyncio.create_task(
@@ -149,7 +149,7 @@ async def worker_loop(app) -> None:
             except asyncio.CancelledError:
                 if task.cancelled():
                     # Job was cancelled via the cancel endpoint
-                    logger.info("Job cancelled by user", job_id=job_id)
+                    logger.info("job_cancelled", job_id=job_id)
                     try:
                         await service.update_job(
                             job_id,
@@ -167,14 +167,14 @@ async def worker_loop(app) -> None:
                 app.state.running_jobs.pop(job_id, None)
 
         except asyncio.CancelledError:
-            logger.info("Job worker shutting down")
+            logger.info("job_worker_stopping")
             # Cancel any in-flight job task
             if task and not task.done():
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
             break
         except Exception as exc:
-            logger.error("Worker unhandled error", error=str(exc), job_id=job_id)
+            logger.error("job_worker_failed", exc_info=exc, job_id=job_id)
             if job_id:
                 try:
                     await service.update_job(

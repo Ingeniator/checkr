@@ -38,7 +38,7 @@ async def _submit_or_run(
     # Sync mode — no Redis configured
     # ------------------------------------------------------------------
     if redis is None:
-        logger.debug("Sync fallback (no Redis)", gates=gates)
+        logger.debug("sync_validation_started", validation_gates=gates)
         return await _validate(gates, request.dataset, request.options, request_)
 
     # ------------------------------------------------------------------
@@ -57,7 +57,7 @@ async def _submit_or_run(
     job = await service.create_job(gates=gates, dataset_size=len(dataset_raw))
     await service.enqueue_job(job.job_id, dataset_raw, request.options)
 
-    logger.info("Job queued", job_id=job.job_id, gates=gates, dataset_size=job.dataset_size)
+    logger.info("job_queued", job_id=job.job_id, validation_gates=gates, dataset_record_count=job.dataset_size)
 
     return JobSubmissionResponse(
         job_id=job.job_id,
@@ -138,6 +138,6 @@ async def cancel_job(job_id: str, request_: Request):
     task = running_jobs.get(job_id)
     if task and not task.done():
         task.cancel()
-        logger.info("Cancelled running job task", job_id=job_id)
+        logger.info("job_task_cancelled", job_id=job_id)
 
     return {"job_id": job_id, "status": "cancelled"}

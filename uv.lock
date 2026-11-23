@@ -301,6 +301,7 @@ dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "httpx" },
     { name = "langdetect" },
+    { name = "logwarden", extra = ["structlog"] },
     { name = "openai" },
     { name = "openai-gabriel" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
@@ -336,6 +337,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.11" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "langdetect", specifier = ">=1.0.9" },
+    { name = "logwarden", extras = ["structlog"], specifier = ">=0.10.2" },
     { name = "openai", specifier = ">=1.78.1" },
     { name = "openai-gabriel", specifier = ">=1.1.0" },
     { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.43.0" },
@@ -982,6 +984,20 @@ dependencies = [
     { name = "six" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0e/72/a3add0e4eec4eb9e2569554f7c70f4a3c27712f40e3284d483e88094cc0e/langdetect-1.0.9.tar.gz", hash = "sha256:cbc1fef89f8d062739774bd51eda3da3274006b3661d199c2655f6b3f6d605a0", size = 981474, upload-time = "2021-05-07T07:54:13.562Z" }
+
+[[package]]
+name = "logwarden"
+version = "0.10.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/73/dc/7506f07673c2f8c8ecb896eaaf6fb3f271c952e78d01d5b8e6775e5dff3b/logwarden-0.10.2.tar.gz", hash = "sha256:a4ac7bf60a43d22e0d89cd2f9018e41857e38adccf1e920c6330547fb1368471", size = 465705, upload-time = "2026-11-23T06:30:22.72Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b5/3d/dccafebd0a762dc3b839302be7416d9aad27508ec435ef31e34609495eec/logwarden-0.10.2-py3-none-any.whl", hash = "sha256:d867d426fc267a306d77bff6f3607e9b54d640482eb83a1f0f97539b540f55ad", size = 106121, upload-time = "2026-11-23T06:30:21.219Z" },
+]
+
+[package.optional-dependencies]
+structlog = [
+    { name = "structlog" },
+]
 
 [[package]]
 name = "lxml"

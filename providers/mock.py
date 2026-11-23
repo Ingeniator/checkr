@@ -62,7 +62,7 @@ class MockValidator(BaseValidator):
                     ))
 
             except Exception as e:
-                logger.warning(f"Failed to load mock base validator {file_path}: {e}")
+                logger.warning("mock_validator_load_failed", exc_info=e, validator_file=str(file_path))
                 continue
 
         return result

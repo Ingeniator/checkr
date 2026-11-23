@@ -26,7 +26,7 @@ async def init_validators(app: FastAPI):
         detail.source: cls for cls, detail in validators
     }
     # warm-up
-    logger.info(f"Warming-up: Getting frontend validators (provider={settings.provider_name})")
+    logger.info("frontend_validators_warmup_started", validator_provider=settings.provider_name)
     await fetch_frontend_validators(settings.provider_name)
 
 async def get_list_dataset_validators(request_: Request):
@@ -54,7 +54,6 @@ async def get_base_validators_source(request_: Request):
 async def get_validator_source(source: str, request_: Request):
     all_validators = await get_list_dataset_validators(request_)
     for validator in all_validators:
-        logger.debug(validator.source)
         if validator.source == source:
             if validator.type == ValidatorType.dataset_frontend:
                 return await fetch_frontend_validator_source(source, settings.provider_name)
@@ -91,13 +90,13 @@ async def _validate(gates: list[str], dataset: list[DataItem], options: dict[str
 
     all_errors = []
     all_info = []
-    for result in results:
-        logger.debug(result)
+    for gate, result in zip(gates, results):
+        logger.debug("gate_result", validation_gate=gate, gate_status=result.get("status"))
         if result["status"] == "failed":
             all_errors.extend(result["errors"])
         if "info" in result:
             all_info.extend(result["info"])
-    logger.debug(f"validate_dataset {all_errors}")
+    logger.debug("dataset_validated", error_count=len(all_errors))
     response = {
         "status": "ok" if not all_errors else "failed",
         "validated_gates": gates,
@@ -128,7 +127,7 @@ async def validate_dataset_on_several_gates(request: DatasetGroupValidationReque
 @router.post("/submit")
 async def submit(request: Request):
     body = await request.json()
-    logger.debug("Received submit body", body=body)
+    logger.debug("submit_received")  # not the body: it is user data
     return {"status": "received"}
 
 @router.post("/g-eval")

@@ -48,9 +48,9 @@ def setup_otel(app) -> None:
         HTTPXClientInstrumentor().instrument()
 
         logger.info(
-            "OpenTelemetry tracing enabled",
-            endpoint=settings.otel_exporter_endpoint,
-            service_name=settings.otel_service_name,
+            "otel_tracing_enabled",
+            otel_exporter_endpoint=settings.otel_exporter_endpoint,
+            otel_service_name=settings.otel_service_name,
         )
         _configured = True
 

@@ -1,52 +1,39 @@
-from core.config import settings
-import logging
+import os
+
 import structlog
+from logwarden.logging import DEFAULT_SILENCE_PATHS, ENVIRONMENTS, configure
+
+from core.config import settings
 
 _configured = False
 
-SILENCED_PATHS = {"/livez", "/ready", "/health", "/metrics"}
+SERVICE_NAME = "checkr"
+SILENCED_PATHS = frozenset(DEFAULT_SILENCE_PATHS)
 
 
-class SilenceProbesFilter(logging.Filter):
-    def filter(self, record: logging.LogRecord) -> bool:
-        msg = record.getMessage()
-        return not any(path in msg for path in SILENCED_PATHS)
+def _environment() -> str:
+    """DEPLOYMENT_ENVIRONMENT if it is a logwarden environment name, else "development"."""
+    env = os.environ.get("DEPLOYMENT_ENVIRONMENT", "").strip().lower()
+    return env if env in ENVIRONMENTS else "development"
 
 
 def setup_logging():
-    """Configures logging for the entire application. Safe to call multiple times."""
+    """Configure structlog + stdlib logging via logwarden (standard-compliant JSON lines).
+
+    Safe to call multiple times. Service name/version/environment come from OTEL_SERVICE_NAME,
+    SERVICE_VERSION and DEPLOYMENT_ENVIRONMENT when set; otherwise "checkr", settings.version
+    and "development".
+    """
     global _configured
     if _configured:
         return structlog.get_logger()
 
-    # 1. Standard logging configuration
-    logging.basicConfig(
+    logger = configure(
+        service_name=os.environ.get("OTEL_SERVICE_NAME") or SERVICE_NAME,
+        service_version=os.environ.get("SERVICE_VERSION") or settings.version,
+        environment=_environment(),
         level=settings.log_level,
-        format="%(message)s",  # Structlog will handle formatting
-        handlers=[logging.StreamHandler()]  # Add more handlers if needed
+        silence_paths=SILENCED_PATHS if settings.silence_probes else (),
     )
-
-    # 2. Configure structlog
-    structlog.configure(
-        processors=[
-            structlog.contextvars.merge_contextvars,
-            structlog.processors.TimeStamper(fmt="iso"),  # Add timestamp
-            structlog.processors.add_log_level,  # Include log level
-            structlog.stdlib.add_logger_name,  # Include logger name
-            structlog.processors.StackInfoRenderer(),  # Adds stack info on errors
-            structlog.processors.format_exc_info,  # Adds exception trace
-            structlog.processors.JSONRenderer(),  # Output logs in JSON format
-        ],
-        logger_factory=structlog.stdlib.LoggerFactory(),
-        wrapper_class=structlog.stdlib.BoundLogger,
-        cache_logger_on_first_use=True,
-    )
-
-    # 3. Optional: Reduce noisy logs from external libraries
-    logging.getLogger("urllib3").setLevel(logging.WARNING)
-
-    if settings.silence_probes:
-        logging.getLogger("uvicorn.access").addFilter(SilenceProbesFilter())
-
     _configured = True
-    return structlog.get_logger()
+    return logger

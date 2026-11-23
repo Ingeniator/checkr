@@ -67,7 +67,7 @@ class GithubValidatorProvider(BaseValidatorProvider):
                     target_path = (symlink_dir / target_rel).as_posix()
                     return self.normalize_github_path(target_path)
                 except Exception as e:
-                    logger.warning(f"Failed to decode symlink blob: {e}")
+                    logger.warning("symlink_decode_failed", exc_info=e, validator_file=item["path"])
                     return None
             return None
 
@@ -104,7 +104,7 @@ class GithubValidatorProvider(BaseValidatorProvider):
             if is_symlink:
                 resolved_path = await self._resolve_symlink(item)
                 if not resolved_path:
-                    logger.warning(f"Skipping unresolved symlink: {item['path']}")
+                    logger.warning("validator_file_skipped", validator_file=item["path"], **{"error.type": "unresolved_symlink"})
                     continue
                 resolved_items.append((file_path, resolved_path))
             else:
@@ -117,7 +117,7 @@ class GithubValidatorProvider(BaseValidatorProvider):
         # Phase 3: process results
         for (_, resolved_path), content in zip(resolved_items, contents):
             if isinstance(content, BaseException):
-                logger.warning(f"Skipping file {resolved_path} due to error: {content}")
+                logger.warning("validator_file_skipped", exc_info=content, validator_file=resolved_path)
                 continue
 
             try:
@@ -146,7 +146,7 @@ class GithubValidatorProvider(BaseValidatorProvider):
                         self.base_validators.append(detail)
 
             except Exception as e:
-                logger.warning(f"Skipping file {resolved_path} due to error: {e}")
+                logger.warning("validator_file_skipped", exc_info=e, validator_file=resolved_path)
                 continue
 
         return self.base_validators if include_base_validator else self.non_base_validators

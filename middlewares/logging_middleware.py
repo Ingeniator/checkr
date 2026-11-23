@@ -18,26 +18,26 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         start_time = time.time()
         is_debug = logging.getLogger().isEnabledFor(logging.DEBUG)
 
-        # Logging request details
-        log_data = {
-            "method": request.method,
-            "path": request.url.path,
-            "query_params": dict(request.query_params),
-        }
+        # Request details (debug only). Never the headers: they carry credentials.
+        log_data = {"http.request.method": request.method, "url.path": request.url.path}
+        if request.url.query:
+            log_data["url.query"] = request.url.query
 
         if is_debug:
             body = await request.body()
-            body_str = body.decode("utf-8") if body else None
-            if body_str:
-                log_data["body"] = body_str
-            log_data["headers"] = dict(request.headers)
+            if body:
+                log_data["request_body"] = body.decode("utf-8", errors="replace")
 
-        logger.debug("Incoming Request", **log_data)
+        logger.debug("request_received", **log_data)
 
         # Process the request
         response = await call_next(request)
 
-        process_time = time.time() - start_time
-        logger.debug("Response", status_code=response.status_code, process_time=f"{process_time:.4f}s")
+        duration_ms = round((time.time() - start_time) * 1000, 2)
+        logger.debug(
+            "response_sent",
+            duration_ms=duration_ms,
+            **{"http.response.status_code": response.status_code},
+        )
 
         return response
