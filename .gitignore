@@ -12,3 +12,4 @@ __pycache__/*.pyc
 # logwarden (CI captures and reports)
 logs.jsonl
 logwarden.report/
+.DS_Store
