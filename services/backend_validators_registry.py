@@ -23,14 +23,14 @@ def discover_validators_with_metadata() -> List[Tuple[Type[BaseValidator], Valid
 
         spec = importlib.util.spec_from_file_location(module_name, file_path)
         if spec is None or spec.loader is None:
-            logger.warning(f"⚠️ Skipping {file_path} (couldn't load spec)")
+            logger.warning("validator_file_skipped", validator_file=str(rel_path), **{"error.type": "spec_not_loadable"})
             continue
 
         module = importlib.util.module_from_spec(spec)
         try:
             spec.loader.exec_module(module)
         except Exception as e:
-            logger.warning(f"⚠️ Failed to import {file_path}: {e}")
+            logger.warning("validator_import_failed", exc_info=e, validator_file=str(rel_path))
             continue
 
         front = extract_frontmatter_from_file(file_path)
@@ -40,7 +40,7 @@ def discover_validators_with_metadata() -> List[Tuple[Type[BaseValidator], Valid
             if isinstance(obj, type) and issubclass(obj, BaseValidator) and obj is not BaseValidator:
                 class_id = (obj.__name__, obj.__module__)
                 if class_id in seen_classes:
-                    logger.debug(f"⚠️ Duplicate validator skipped: {obj.__name__} from {file_path}")
+                    logger.debug("duplicate_validator_skipped", validator_class=obj.__name__, validator_file=str(rel_path))
                     continue
                 seen_classes.add(class_id)
                 raw_tags = front.get("tags", [])
@@ -63,6 +63,6 @@ def discover_validators_with_metadata() -> List[Tuple[Type[BaseValidator], Valid
                         source=f"{SOURCE_PREFIX}/{rel_path}"
                     )
                 ))
-                logger.debug(f'Discovered validator source: {SOURCE_PREFIX}/{rel_path}')
+                logger.debug("validator_discovered", validator_source=f"{SOURCE_PREFIX}/{rel_path}")
 
     return results

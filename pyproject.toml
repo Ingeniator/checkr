@@ -27,6 +27,7 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http>=1.43.0",
     "opentelemetry-instrumentation-fastapi>=0.64b0",
     "opentelemetry-instrumentation-httpx>=0.64b0",
+    "logwarden[structlog]>=0.10.2",
 ]
 
 [dependency-groups]
@@ -42,6 +43,10 @@ dev = [
 pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+[tool.logwarden]
+profile = "standard"
+fields = "logwarden-fields.yaml"
 
 [tool.commitizen]
 name = "cz_conventional_commits"

@@ -1,0 +1,86 @@
+# Project-only log fields for logwarden (https://github.com/Ingeniator/logwarden).
+#
+# Add a field here only when ALL of these are true:
+#   - OTel semantic conventions have no name for it. Check
+#     https://opentelemetry.io/docs/specs/semconv/registry/attributes/ first.
+#   - It is snake_case, has no dots and doesn't start with a semconv
+#     namespace (http_, db_, url_, server_, user_, gen_ai_, ...).
+#   - It's safe to log: no secrets, personal data, prompts or raw bodies.
+groups:
+  - id: registry.checkr.log
+    type: attribute_group
+    display_name: checkr log fields
+    brief: Fields only checkr logs.
+    attributes:
+      # validators
+      - id: validator_file
+        type: string
+        stability: development
+        brief: Validator file a log line is about (path relative to the validators directory or repo).
+      - id: validator_source
+        type: string
+        stability: development
+        brief: Source id of a discovered validator (prefix/path).
+        examples: ["backend/gate6_quantity_check/quantity_size_validator.py"]
+      - id: validator_class
+        type: string
+        stability: development
+        brief: Python class name of a validator.
+      - id: validator_provider
+        type: string
+        stability: development
+        brief: Provider frontend validators are fetched from.
+        examples: ["gitlab", "github", "mock"]
+      - id: gitlab_project_id
+        type: string
+        stability: development
+        brief: GitLab project that holds the frontend validators.
+      # validation runs and jobs
+      - id: validation_gates
+        type: string[]
+        stability: development
+        brief: Gates requested for a validation run.
+      - id: validation_gate
+        type: string
+        stability: development
+        brief: One gate of a validation run.
+      - id: gate_status
+        type: string
+        stability: development
+        brief: Result status of one gate.
+        examples: ["ok", "failed"]
+      - id: job_id
+        type: string
+        stability: development
+        brief: Id of an async validation job.
+      - id: job_status
+        type: string
+        stability: development
+        brief: Final status of a validation job.
+        examples: ["ok", "failed"]
+      - id: error_count
+        type: int
+        stability: development
+        brief: Number of validation errors found.
+      - id: dataset_record_count
+        type: int
+        stability: development
+        brief: Number of records in the dataset being validated.
+      - id: skip_reason
+        type: string
+        stability: development
+        brief: Why an item or step was skipped.
+        examples: ["no_redis_url", "cancelled_before_processing"]
+      # tracing and debug request logging
+      - id: otel_exporter_endpoint
+        type: string
+        stability: development
+        brief: OTLP endpoint traces are exported to.
+      - id: otel_service_name
+        type: string
+        stability: development
+        brief: service.name set on exported traces.
+      - id: request_body
+        type: string
+        stability: development
+        brief: Debug only. Request body; may hold dataset content, so debug must stay off in production.

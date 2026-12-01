@@ -18,7 +18,7 @@ def extract_frontmatter(content: str) -> dict:
             try:
                 return yaml.safe_load(match.group(1)) or {}
             except yaml.YAMLError as e:
-                logger.warning(f"Failed to load frontmatter for {content}: {e}")
+                logger.warning("frontmatter_parse_failed", exc_info=e)  # not the content: it is a whole file
                 return {}
         return {}
     

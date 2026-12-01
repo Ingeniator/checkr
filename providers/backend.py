@@ -36,7 +36,7 @@ class BackendValidatorProvider(BaseValidatorProvider):
         try:
             spec.loader.exec_module(module)
         except Exception as e:
-            logger.warning(f"⚠️ Failed to import {file_path}: {e}")
+            logger.warning("validator_import_failed", exc_info=e, validator_file=str(file_path))
             return None
 
         for attr in dir(module):
@@ -85,5 +85,5 @@ class RemoteBackend{class_name}({base_class}):
             """
             return result
         except Exception as e:
-            logger.error(f"[WARN] Failed to fetch source for {file_path}: {e}")
+            logger.error("validator_source_fetch_failed", exc_info=e, validator_file=str(file_path))
             return ""

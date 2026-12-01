@@ -1,6 +1,7 @@
 
 # core/app.py
 import asyncio
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, RedirectResponse
@@ -20,7 +21,7 @@ logger = structlog.get_logger()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
-    logger.info("Application startup...")
+    logger.info("application_starting")
     await init_validators(app)
 
     # Async job queue — only when Redis is configured
@@ -28,20 +29,21 @@ async def lifespan(app: FastAPI):
         import redis.asyncio as aioredis
         from services.job_worker import worker_loop
 
-        logger.info("Connecting to Redis", url=settings.redis_url)
+        redis_url = urlsplit(settings.redis_url)  # host and port only: the URL may hold a password
+        logger.info("redis_connecting", **{"server.address": redis_url.hostname, "server.port": redis_url.port})
         app.state.redis = await aioredis.from_url(
             settings.redis_url, decode_responses=True
         )
         app.state.running_jobs = {}   # job_id → asyncio.Task (for cancellation)
         app.state.worker_task = asyncio.create_task(worker_loop(app))
-        logger.info("Job worker task started")
+        logger.info("job_worker_task_started")
     else:
-        logger.info("No CHECKR_REDIS_URL — running in sync mode (no job queue)")
+        logger.info("job_queue_disabled", skip_reason="no_redis_url")  # CHECKR_REDIS_URL unset: sync mode
 
     yield  # ← app is running
 
     # Shutdown
-    logger.info("Application shutdown...")
+    logger.info("application_stopping")
 
     from core.otel import shutdown_otel
     shutdown_otel()
@@ -57,7 +59,7 @@ async def lifespan(app: FastAPI):
         redis = getattr(app.state, "redis", None)
         if redis:
             await redis.aclose()
-        logger.info("Redis connection closed")
+        logger.info("redis_connection_closed")
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""

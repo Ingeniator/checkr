@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field, model_validator, HttpUrl
 from typing import Literal, Any
 
 from enum import Enum
+from urllib.parse import urlsplit
 import structlog
 
 logger = structlog.get_logger()
@@ -44,7 +45,9 @@ class DatasetValidationRequest(BaseModel):
             resp = httpx.get(str(values["dataset_url"]), timeout=30)
             resp.raise_for_status()
             values["dataset"] = resp.json()
-            logger.info(f"Received dataset of size {len(values['dataset'])} from {values['dataset_url']}")
+            # Host only: a dataset URL can carry a signed query string.
+            logger.info("dataset_downloaded", dataset_record_count=len(values["dataset"]),
+                        **{"server.address": urlsplit(str(values["dataset_url"])).hostname})
         return values
 
     @model_validator(mode='before')

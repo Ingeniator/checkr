@@ -1,5 +1,6 @@
 import gitlab
 import asyncio
+from urllib.parse import urlsplit
 from pathlib import Path
 from core.config import settings
 from providers.base import BaseValidatorProvider
@@ -16,7 +17,9 @@ class GitlabValidatorProvider(BaseValidatorProvider):
     def __init__(self, config_path: str = settings.provider_config_path):
         self.source_prefix = "gitlab"
         self.config = load_and_expand_yaml(config_path)[self.source_prefix]
-        logger.debug(self.config)
+        # Not the config itself: it holds private_token.
+        logger.debug("gitlab_provider_configured", gitlab_project_id=str(self.config["project_id"]),
+                     **{"server.address": urlsplit(self.config["url"]).hostname})
         self.gl = gitlab.Gitlab(self.config["url"], private_token=self.config["private_token"], ssl_verify=settings.http_verify_ssl)
         self.project = self.gl.projects.get(self.config["project_id"])
         self.ref = self.config.get("ref", "main")
@@ -56,7 +59,7 @@ class GitlabValidatorProvider(BaseValidatorProvider):
 
         for result in results:
             if isinstance(result, BaseException):
-                logger.warning(f"Skipping file due to error: {result}")
+                logger.warning("validator_file_skipped", exc_info=result)
                 continue
 
             file_path, content = result
@@ -84,7 +87,7 @@ class GitlabValidatorProvider(BaseValidatorProvider):
                     else:
                         self.base_validators.append(detail)
             except Exception as e:
-                logger.warning(f"Skipping file {file_path} due to error: {e}")
+                logger.warning("validator_file_skipped", exc_info=e, validator_file=file_path)
                 continue
 
         return self.base_validators if include_base_validator else self.non_base_validators

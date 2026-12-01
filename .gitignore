@@ -8,3 +8,8 @@ tests/perf/latest_*.json
 tests/perf/artillery_*.yml
 tests/perf/scenarios/*_generated.yml
 __pycache__/*.pyc
+
+# logwarden (CI captures and reports)
+logs.jsonl
+logwarden.report/
+.DS_Store
